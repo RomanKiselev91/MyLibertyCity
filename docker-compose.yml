@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: tasks_db_postgres
+    environment:
+      POSTGRES_USER: kiselevroman
+      POSTGRES_PASSWORD: postgres123
+      POSTGRES_DB: tasks_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kiselevroman -d tasks_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app_network
+
+  app:
+    build: .
+    container_name: tasks_fastapi_app
+    environment:
+      DB_USER: kiselevroman
+      DB_PASSWORD: postgres123
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: tasks_db
+    ports:
+      - "8004:8004"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./app/data:/app/app/data
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8004 --reload
+    networks:
+      - app_network
+
+volumes:
+  postgres_data:
+    name: tasks_postgres_data
+
+networks:
+  app_network:
+    name: tasks_app_network
