@@ -7,7 +7,7 @@ import os
 
 USER = os.getenv("DB_USER", "kiselevroman")
 PASSWORD = os.getenv("DB_PASSWORD", "postgres123")
-HOST = os.getenv("DB_HOST", "localhost")  # В Docker будет "db"
+HOST = os.getenv("DB_HOST", "localhost")
 PORT = os.getenv("DB_PORT", "5432")
 DB_NAME = os.getenv("DB_NAME", "tasks_db")
 
