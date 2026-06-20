@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Панель управления MyCityProject</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; display: flex; gap: 20px; }
+        .block { flex: 1; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        h2 { color: #333; margin-top: 0; border-bottom: 2px solid #f0f2f5; padding-bottom: 10px; }
+        button { background: #007bff; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; width: 100%; font-weight: bold; margin-bottom: 15px; transition: 0.2s; }
+        button:hover { background: #0056b3; }
+        input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; margin-bottom: 10px; box-sizing: border-box; }
+        .log-window { background: #1e1e1e; color: #76c176; padding: 15px; border-radius: 8px; height: 350px; overflow-y: auto; font-family: 'Courier New', monospace; font-size: 14px; white-space: pre-wrap; }
+        .ai-chat { display: flex; flex-direction: column; gap: 10px; height: 300px; overflow-y: auto; background: #f8f9fa; padding: 10px; border-radius: 8px; border: 1px solid #e9ecef; }
+        .msg { padding: 8px 12px; border-radius: 8px; max-width: 80%; margin-bottom: 5px; }
+        .user-msg { background: #007bff; color: white; align-self: flex-end; }
+        .ai-msg { background: #e9ecef; color: #333; align-self: flex-start; }
+    </style>
+</head>
+<body>
+
+    <!-- ЛЕВАЯ ЧАСТЬ: РАБОТА С БД -->
+    <div class="block">
+        <h2>Управление Базой Данных</h2>
+        <button onclick="getCountries()">🔄 Обновить список стран</button>
+        <div id="dbLogs" class="log-window">Нажмите кнопку для загрузки данных...</div>
+    </div>
+
+    <!-- ПРАВАЯ ЧАСТЬ: ЧАТ С ИИ АГЕНТОМ -->
+    <div class="block">
+        <h2>ИИ Агент (OpenAI)</h2>
+        <div id="aiChat" class="ai-chat">
+            <div class="msg ai-msg">Привет! Я твой ИИ-агент. Могу показать данные или добавить города в БД. Например, напиши: "Добавь города Самара и Сочи в страну Россия"</div>
+        </div>
+        <input type="text" id="userInput" placeholder="Введите ваш запрос к ИИ..." onkeypress="if(event.key==='Enter') sendToAI()">
+        <button onclick="sendToAI()" style="background: #28a745;">Отправить агенту</button>
+    </div>
+
+<script>
+    const SERVER_URL = 'http://127.0.0.1:8000';
+
+    // 1. Запрос списка всех стран и вывод их на экран
+    async function getCountries() {
+        const logWindow = document.getElementById('dbLogs');
+        logWindow.innerText = "Загрузка данных из БД...";
+        try {
+            const response = await fetch(`${SERVER_URL}/country`);
+            const data = await response.json();
+            logWindow.innerText = JSON.stringify(data, null, 4);
+        } catch (err) {
+            logWindow.innerText = "Ошибка подключения к серверу: " + err.message;
+        }
+    }
+
+    // 2. Отправка сообщений ИИ агенту
+    async function sendToAI() {
+        const input = document.getElementById('userInput');
+        const chat = document.getElementById('aiChat');
+        const text = input.value.trim();
+        if (!text) return;
+
+        // Добавляем сообщение пользователя на экран
+        chat.innerHTML += `<div class="msg user-msg">${text}</div>`;
+        input.value = "";
+        chat.scrollTop = chat.scrollHeight;
+
+        // Показываем индикатор ожидания
+        const typingId = "typing-" + Date.now();
+        chat.innerHTML += `<div class="msg ai-msg" id="${typingId}">Агент думает...</div>`;
+        chat.scrollTop = chat.scrollHeight;
+
+        try {
+            const response = await fetch(`${SERVER_URL}/ai/chat`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: text })
+            });
+            const data = await response.json();
+
+            // Удаляем индикатор ожидания и ставим ответ агента
+            document.getElementById(typingId).remove();
+            chat.innerHTML += `<div class="msg ai-msg">${data.response}</div>`;
+
+            // После работы агента автоматически обновляем левое окно с БД
+            getCountries();
+        } catch (err) {
+            document.getElementById(typingId).innerText = "Ошибка ИИ: " + err.message;
+        }
+        chat.scrollTop = chat.scrollHeight;
+    }
+</script>
+</body>
+</html>

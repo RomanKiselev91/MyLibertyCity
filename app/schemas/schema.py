@@ -45,5 +45,7 @@ class CountryCreate(CountryBase):
 class CityCreate(BaseModel):
     cities: list[str]
 
+class CityResponse(CityBase):
+    id: int
 
 model_config = ConfigDict(from_attributes=True)

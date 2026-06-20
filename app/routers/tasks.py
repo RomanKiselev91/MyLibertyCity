@@ -2,9 +2,10 @@ from fastapi import APIRouter, HTTPException
 from sqlalchemy import select, delete
 from app.database import SessionDep
 from app.models.tasks import CountryModel, CityModel
+from app.routers.ai import ChatRequest, client
 from app.schemas.schema import (
     CountryResponse, CountryCreate,
-    CityCreate, SCityadd
+    CityCreate, SCityadd, CityResponse
 )
 from sqlalchemy.orm import selectinload
 import json
@@ -16,34 +17,47 @@ router = APIRouter(
 )
 
 
-
 @router.post("", response_model=CountryResponse)
 async def create_country(
         country: CountryCreate,
         cities: CityCreate,
         session: SessionDep
 ):
-
     existing = await session.execute(
         select(CountryModel).where(CountryModel.name == country.name)
     )
     if existing.scalar_one_or_none():
         raise HTTPException(400, "Страна уже существует")
 
-
     db_country = CountryModel(name=country.name)
-
 
     for city_name in cities.cities:
         db_city = CityModel(name=city_name)
         db_country.cities.append(db_city)
-
 
     session.add(db_country)
     await session.commit()
     await session.refresh(db_country)
     return db_country
 
+
+# Получить список городов конкретной страны по её имени
+@router.get("/{country_name}/cities", response_model=list[CityResponse])
+async def get_country_cities(country_name: str, session: SessionDep):
+    # Асинхронно вытягиваем страну сразу вместе с её городами
+    query = (
+        select(CountryModel)
+        .where(CountryModel.name == country_name)
+        .options(selectinload(CountryModel.cities))
+    )
+    result = await session.execute(query)
+    db_country = result.scalar_one_or_none()
+
+    if not db_country:
+        raise HTTPException(status_code=404, detail=f"Страна '{country_name}' не найдена")
+
+    # Возвращаем список объектов городов, который автоматически упакуется в CityResponse
+    return db_country.cities
 
 
 @router.post("/{country_name}/cities")
@@ -52,7 +66,6 @@ async def add_cities_to_country(
         cities: CityCreate,
         session: SessionDep
 ):
-
     country = await session.execute(
         select(CountryModel)
         .where(CountryModel.name == country_name)
@@ -65,7 +78,6 @@ async def add_cities_to_country(
 
     added_cities = []
     skipped_cities = []
-
 
     existing_city_names = {c.name for c in db_country.cities}
 
@@ -86,9 +98,26 @@ async def add_cities_to_country(
         "added": added_cities,
         "skipped": skipped_cities
     }
+
+
+@router.get("/{country_name}/cities-only", response_model=list[str])
+async def get_only_cities_names(country_name: str, session: SessionDep):
+    query = (
+        select(CountryModel)
+        .where(CountryModel.name == country_name)
+        .options(selectinload(CountryModel.cities))
+    )
+    result = await session.execute(query)
+    country = result.scalar_one_or_none()
+
+    if not country:
+        raise HTTPException(404, "Страна не найдена")
+
+    return [city.name for city in country.cities]
+
+
 @router.get("", response_model=list[CountryResponse])
 async def all_countries(session: SessionDep):
-
     query = select(CountryModel).options(selectinload(CountryModel.cities))
     result = await session.execute(query)
     countries = result.scalars().all()
@@ -97,7 +126,6 @@ async def all_countries(session: SessionDep):
 
 @router.get("/{country_name}", response_model=CountryResponse)
 async def get_country(country_name: str, session: SessionDep):
-
     query = (
         select(CountryModel)
         .where(CountryModel.name == country_name)
@@ -127,7 +155,6 @@ async def delete_country(country_name: str, session: SessionDep):
     return {"message": f"Страна '{country_name}' удалена", "id": db_country.id}
 
 
-
 @router.delete("/{country_name}/cities/{city_name}")
 async def delete_city(country_name: str, city_name: str, session: SessionDep):
     city = await session.execute(
@@ -144,7 +171,6 @@ async def delete_city(country_name: str, city_name: str, session: SessionDep):
     await session.delete(db_city)
     await session.commit()
     return {"message": f"Город '{city_name}' удален из страны '{country_name}'"}
-
 
 
 @router.post("/fill-from-json")
