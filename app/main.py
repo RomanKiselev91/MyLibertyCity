@@ -18,7 +18,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 app.include_router(tasks_router)
-# Настройка CORS
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -30,7 +30,7 @@ app.add_middleware(
 app.include_router(tasks_router)
 app.include_router(ai_router)
 
-# Раздаем папку static (создадим на следующем шаге)
+
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 

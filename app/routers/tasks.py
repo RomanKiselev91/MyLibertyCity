@@ -2,7 +2,6 @@ from fastapi import APIRouter, HTTPException
 from sqlalchemy import select, delete
 from app.database import SessionDep
 from app.models.tasks import CountryModel, CityModel
-from app.routers.ai import ChatRequest, client
 from app.schemas.schema import (
     CountryResponse, CountryCreate,
     CityCreate, SCityadd, CityResponse
@@ -41,10 +40,10 @@ async def create_country(
     return db_country
 
 
-# Получить список городов конкретной страны по её имени
+
 @router.get("/{country_name}/cities", response_model=list[CityResponse])
 async def get_country_cities(country_name: str, session: SessionDep):
-    # Асинхронно вытягиваем страну сразу вместе с её городами
+
     query = (
         select(CountryModel)
         .where(CountryModel.name == country_name)
@@ -56,7 +55,7 @@ async def get_country_cities(country_name: str, session: SessionDep):
     if not db_country:
         raise HTTPException(status_code=404, detail=f"Страна '{country_name}' не найдена")
 
-    # Возвращаем список объектов городов, который автоматически упакуется в CityResponse
+
     return db_country.cities
 
 

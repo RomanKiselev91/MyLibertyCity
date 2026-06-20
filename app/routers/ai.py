@@ -10,7 +10,7 @@ import json
 
 router = APIRouter(prefix="/ai", tags=["ИИ Агент"])
 
-# Инициализация клиента
+
 client = AsyncOpenAI(
     base_url="http://localhost:11434/v1",
     api_key="ollama"
@@ -22,7 +22,7 @@ class ChatRequest(BaseModel):
 
 
 AI_TOOLS = [
-    # 1. Инструмент добавления (он у вас уже есть)
+
     {
         "type": "function",
         "function": {
@@ -38,7 +38,7 @@ AI_TOOLS = [
             }
         }
     },
-    # 2. НОВЫЙ ИНСТРУМЕНТ: Чтение городов страны
+
     {
         "type": "function",
         "function": {
@@ -130,11 +130,11 @@ async def chat_with_agent(request: ChatRequest, session: SessionDep):
         response_message = response.choices[0].message
         tool_calls = response_message.tool_calls
 
-        # ВОТ ЭТОТ ЦИКЛ: мы проверяем, какую команду выбрал ИИ
+
         if tool_calls:
             for tool_call in tool_calls:
 
-                # 1. Проверка на добавление городов (уже была у вас)
+
                 if tool_call.function.name == "add_cities_to_db":
                     function_args = json.loads(tool_call.function.arguments)
                     result_text = await add_cities_to_db(
@@ -144,7 +144,7 @@ async def chat_with_agent(request: ChatRequest, session: SessionDep):
                     )
                     return {"response": f"🤖 [Агент задействовал инструмент добавления]: {result_text}"}
 
-                # 2. НОВАЯ ПРОВЕРКА: Если ИИ вызвал чтение городов из базы данных
+
                 if tool_call.function.name == "get_cities_from_db":
                     function_args = json.loads(tool_call.function.arguments)
                     result_text = await get_cities_from_db(
@@ -153,7 +153,7 @@ async def chat_with_agent(request: ChatRequest, session: SessionDep):
                     )
                     return {"response": f"🤖 [Агент прочитал БД]: {result_text}"}
 
-        # Если ИИ не выбрал инструмент, а просто ответил текстом
+
         return {"response": response_message.content if response_message.content else "ИИ не смог сгенерировать ответ."}
 
     except Exception as e:
