@@ -2,92 +2,306 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>Панель управления MyCityProject</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyCityProject — Панель управления</title>
     <style>
-        body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; display: flex; gap: 20px; }
-        .block { flex: 1; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
-        h2 { color: #333; margin-top: 0; border-bottom: 2px solid #f0f2f5; padding-bottom: 10px; }
-        button { background: #007bff; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; width: 100%; font-weight: bold; margin-bottom: 15px; transition: 0.2s; }
-        button:hover { background: #0056b3; }
-        input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; margin-bottom: 10px; box-sizing: border-box; }
-        .log-window { background: #1e1e1e; color: #76c176; padding: 15px; border-radius: 8px; height: 350px; overflow-y: auto; font-family: 'Courier New', monospace; font-size: 14px; white-space: pre-wrap; }
-        .ai-chat { display: flex; flex-direction: column; gap: 10px; height: 300px; overflow-y: auto; background: #f8f9fa; padding: 10px; border-radius: 8px; border: 1px solid #e9ecef; }
-        .msg { padding: 8px 12px; border-radius: 8px; max-width: 80%; margin-bottom: 5px; }
-        .user-msg { background: #007bff; color: white; align-self: flex-end; }
-        .ai-msg { background: #e9ecef; color: #333; align-self: flex-start; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f2f5; padding: 20px; color: #333; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        header h1 { font-size: 24px; color: #1a73e8; }
+        header small { color: #666; }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .card h2 { font-size: 16px; margin-bottom: 14px; color: #1a73e8; border-bottom: 2px solid #e8f0fe; padding-bottom: 8px; }
+        .card-full { grid-column: 1 / -1; }
+
+        label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: #555; }
+        input, textarea { width: 100%; padding: 9px 12px; border: 1px solid #dadce0; border-radius: 6px; font-size: 14px; margin-bottom: 10px; outline: none; transition: 0.2s; }
+        input:focus, textarea:focus { border-color: #1a73e8; box-shadow: 0 0 0 2px #e8f0fe; }
+        textarea { font-family: inherit; resize: vertical; min-height: 60px; }
+        button { background: #1a73e8; color: white; border: none; padding: 9px 16px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600; transition: 0.15s; }
+        button:hover { background: #1557b0; }
+        button:active { transform: scale(0.97); }
+        button.danger { background: #d93025; }
+        button.danger:hover { background: #a50e0e; }
+        button.success { background: #188038; }
+        button.success:hover { background: #0d652d; }
+        button.outline { background: transparent; color: #1a73e8; border: 1px solid #1a73e8; }
+        button.outline:hover { background: #e8f0fe; }
+        button.sm { padding: 5px 10px; font-size: 12px; }
+
+        .log-window { background: #1e1e1e; color: #76c176; padding: 14px; border-radius: 8px; max-height: 320px; overflow-y: auto; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 13px; white-space: pre-wrap; line-height: 1.5; }
+
+        .country-item { border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 8px; overflow: hidden; }
+        .country-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #f8f9fa; cursor: pointer; transition: 0.15s; }
+        .country-header:hover { background: #e8f0fe; }
+        .country-header .name { font-weight: 600; }
+        .country-header .badge { background: #1a73e8; color: white; border-radius: 12px; padding: 2px 10px; font-size: 12px; }
+        .country-body { padding: 10px 14px; display: none; border-top: 1px solid #e0e0e0; }
+        .country-body.open { display: block; }
+        .city-tag { display: inline-flex; align-items: center; background: #e8f0fe; color: #1a73e8; padding: 4px 10px; border-radius: 14px; font-size: 13px; margin: 3px; }
+        .city-tag .del { margin-left: 6px; cursor: pointer; font-weight: bold; color: #d93025; font-size: 15px; }
+        .city-tag .del:hover { color: #a50e0e; }
+        .empty { color: #999; font-style: italic; font-size: 13px; }
+
+        .ai-chat { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; padding: 8px; margin-bottom: 10px; border: 1px solid #e0e0e0; border-radius: 8px; background: #fafafa; }
+        .msg { padding: 8px 12px; border-radius: 12px; max-width: 85%; line-height: 1.4; font-size: 14px; }
+        .user-msg { background: #1a73e8; color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+        .ai-msg { background: #e8f0fe; color: #333; align-self: flex-start; border-bottom-left-radius: 4px; }
+        .typing { color: #888; font-style: italic; }
+
+        .status { font-size: 12px; padding: 6px 10px; border-radius: 6px; margin-top: 6px; display: none; }
+        .status.ok { display: block; background: #e6f4ea; color: #137333; }
+        .status.err { display: block; background: #fce8e6; color: #c5221f; }
+
+        @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
 
-    <!-- ЛЕВАЯ ЧАСТЬ: РАБОТА С БД -->
-    <div class="block">
-        <h2>Управление Базой Данных</h2>
-        <button onclick="getCountries()">🔄 Обновить список стран</button>
-        <div id="dbLogs" class="log-window">Нажмите кнопку для загрузки данных...</div>
+<header>
+    <h1>MyCityProject</h1>
+    <small>Управление странами и городами</small>
+</header>
+
+<div class="grid">
+
+    <!-- СТРАНЫ -->
+    <div class="card">
+        <h2>Страны</h2>
+        <button onclick="loadCountries()" class="success sm" style="margin-bottom:10px">🔄 Обновить</button>
+        <div id="countryList"></div>
     </div>
 
-    <!-- ПРАВАЯ ЧАСТЬ: ЧАТ С ИИ АГЕНТОМ -->
-    <div class="block">
-        <h2>ИИ Агент (OpenAI)</h2>
-        <div id="aiChat" class="ai-chat">
-            <div class="msg ai-msg">Привет! Я твой ИИ-агент. Могу показать данные или добавить города в БД. Например, напиши: "Добавь города Самара и Сочи в страну Россия"</div>
-        </div>
-        <input type="text" id="userInput" placeholder="Введите ваш запрос к ИИ..." onkeypress="if(event.key==='Enter') sendToAI()">
-        <button onclick="sendToAI()" style="background: #28a745;">Отправить агенту</button>
+    <!-- СОЗДАТЬ СТРАНУ -->
+    <div class="card">
+        <h2>➕ Создать страну</h2>
+        <label>Название страны</label>
+        <input type="text" id="newCountryName" placeholder="Например: Германия">
+        <label>Города (через запятую)</label>
+        <input type="text" id="newCountryCities" placeholder="Берлин, Гамбург, Мюнхен">
+        <button onclick="createCountry()">Создать</button>
+        <div id="createStatus" class="status"></div>
     </div>
+
+    <!-- ДОБАВИТЬ ГОРОДА -->
+    <div class="card">
+        <h2>➕ Добавить города</h2>
+        <label>Страна</label>
+        <input type="text" id="addCitiesCountry" placeholder="Россия">
+        <label>Города (через запятую)</label>
+        <input type="text" id="addCitiesList" placeholder="Самара, Сочи">
+        <button onclick="addCities()">Добавить</button>
+        <div id="addCitiesStatus" class="status"></div>
+    </div>
+
+    <!-- ЗАПОЛНИТЬ ИЗ JSON -->
+    <div class="card">
+        <h2>📥 Заполнить из JSON</h2>
+        <p style="font-size:13px;color:#666;margin-bottom:10px">Загрузить страны и столицы из <code>app/data/countries.json</code></p>
+        <button onclick="fillFromJson()" class="success">Заполнить БД</button>
+        <div id="fillStatus" class="status"></div>
+    </div>
+
+    <!-- УДАЛИТЬ СТРАНУ -->
+    <div class="card">
+        <h2>🗑️ Удалить страну</h2>
+        <label>Название страны</label>
+        <input type="text" id="deleteCountryName" placeholder="Россия">
+        <button onclick="deleteCountry()" class="danger">Удалить</button>
+        <div id="deleteCountryStatus" class="status"></div>
+    </div>
+
+    <!-- AI АГЕНТ -->
+    <div class="card">
+        <h2>🤖 ИИ Агент (Ollama)</h2>
+        <div id="aiChat" class="ai-chat">
+            <div class="msg ai-msg">Привет! Я агент MyCityProject. Могу показать города или добавить новые. Например: <i>"Добавь Казань в Россию"</i> или <i>"Покажи города России"</i></div>
+        </div>
+        <input type="text" id="aiInput" placeholder="Запрос к ИИ..." onkeydown="if(event.key==='Enter') sendToAI()">
+        <button onclick="sendToAI()" style="margin-top:6px">Отправить</button>
+        <div id="aiStatus" class="status"></div>
+    </div>
+
+</div>
 
 <script>
-    const SERVER_URL = 'http://127.0.0.1:8000';
+    const API = 'http://127.0.0.1:8001';
 
-    // 1. Запрос списка всех стран и вывод их на экран
-    async function getCountries() {
-        const logWindow = document.getElementById('dbLogs');
-        logWindow.innerText = "Загрузка данных из БД...";
+    // ── Загрузка списка стран ──
+    async function loadCountries() {
+        const el = document.getElementById('countryList');
+        el.innerHTML = '<div style="color:#999">Загрузка...</div>';
         try {
-            const response = await fetch(`${SERVER_URL}/country`);
-            const data = await response.json();
-            logWindow.innerText = JSON.stringify(data, null, 4);
-        } catch (err) {
-            logWindow.innerText = "Ошибка подключения к серверу: " + err.message;
+            const res = await fetch(`${API}/country`);
+            const data = await res.json();
+            if (!data.length) { el.innerHTML = '<div class="empty">База данных пуста. Создайте страну или заполните из JSON.</div>'; return; }
+            el.innerHTML = data.map(c => renderCountry(c)).join('');
+        } catch (e) {
+            el.innerHTML = `<div style="color:#d93025">Ошибка: ${e.message}</div>`;
         }
     }
 
-    // 2. Отправка сообщений ИИ агенту
+    function renderCountry(c) {
+        const hasCities = c.cities && c.cities.length;
+        return `<div class="country-item">
+            <div class="country-header" onclick="toggleBody(this)">
+                <span class="name">${c.name}</span>
+                <span class="badge">${hasCities ? c.cities.length : 0}</span>
+            </div>
+            <div class="country-body">
+                ${hasCities
+                    ? c.cities.map(ct => `<span class="city-tag">${ct.name} <span class="del" onclick="deleteCity('${c.name}','${ct.name}')" title="Удалить город">&times;</span></span>`).join('')
+                    : '<span class="empty">Нет городов</span>'
+                }
+                <div style="margin-top:8px">
+                    <button class="danger sm" onclick="deleteCountryByName('${c.name}')">Удалить страну</button>
+                </div>
+            </div>
+        </div>`;
+    }
+
+    function toggleBody(el) {
+        const body = el.nextElementSibling;
+        body.classList.toggle('open');
+    }
+
+    // ── Создание страны ──
+    async function createCountry() {
+        const name = document.getElementById('newCountryName').value.trim();
+        const citiesStr = document.getElementById('newCountryCities').value.trim();
+        const status = document.getElementById('createStatus');
+        if (!name) { showStatus(status, 'Введите название страны', false); return; }
+        const cities = citiesStr ? citiesStr.split(',').map(s => s.trim()).filter(Boolean) : [];
+        try {
+            const res = await fetch(`${API}/country`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ name, cities })
+            });
+            if (!res.ok) { const err = await res.json(); throw new Error(err.detail || 'Ошибка'); }
+            showStatus(status, `Страна "${name}" создана`, true);
+            document.getElementById('newCountryName').value = '';
+            document.getElementById('newCountryCities').value = '';
+            loadCountries();
+        } catch (e) { showStatus(status, e.message, false); }
+    }
+
+    // ── Добавление городов ──
+    async function addCities() {
+        const country = document.getElementById('addCitiesCountry').value.trim();
+        const citiesStr = document.getElementById('addCitiesList').value.trim();
+        const status = document.getElementById('addCitiesStatus');
+        if (!country || !citiesStr) { showStatus(status, 'Заполните оба поля', false); return; }
+        const cities = citiesStr.split(',').map(s => s.trim()).filter(Boolean);
+        try {
+            const res = await fetch(`${API}/country/${encodeURIComponent(country)}/cities`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ cities })
+            });
+            if (!res.ok) { const err = await res.json(); throw new Error(err.detail || 'Ошибка'); }
+            const data = await res.json();
+            showStatus(status, `Добавлено: ${data.added.join(', ') || '—'}. Пропущено: ${data.skipped.join(', ') || '—'}`, true);
+            document.getElementById('addCitiesList').value = '';
+            loadCountries();
+        } catch (e) { showStatus(status, e.message, false); }
+    }
+
+    // ── Удаление города ──
+    async function deleteCity(country, city) {
+        if (!confirm(`Удалить город "${city}" из страны "${country}"?`)) return;
+        try {
+            const res = await fetch(`${API}/country/${encodeURIComponent(country)}/cities/${encodeURIComponent(city)}`, { method: 'DELETE' });
+            if (!res.ok) { const err = await res.json(); throw new Error(err.detail || 'Ошибка'); }
+            loadCountries();
+        } catch (e) { alert(e.message); }
+    }
+
+    // ── Удаление страны (из инпута) ──
+    async function deleteCountry() {
+        const name = document.getElementById('deleteCountryName').value.trim();
+        const status = document.getElementById('deleteCountryStatus');
+        if (!name) { showStatus(status, 'Введите название страны', false); return; }
+        await deleteCountryByName(name, status);
+        document.getElementById('deleteCountryName').value = '';
+    }
+
+    async function deleteCountryByName(name, statusEl) {
+        const status = statusEl || document.getElementById('deleteCountryStatus');
+        if (!confirm(`Удалить страну "${name}" и все её города?`)) return;
+        try {
+            const res = await fetch(`${API}/country/${encodeURIComponent(name)}`, { method: 'DELETE' });
+            if (!res.ok) { const err = await res.json(); throw new Error(err.detail || 'Ошибка'); }
+            showStatus(status, `Страна "${name}" удалена`, true);
+            loadCountries();
+        } catch (e) { showStatus(status, e.message, false); }
+    }
+
+    // ── Заполнить из JSON ──
+    async function fillFromJson() {
+        const status = document.getElementById('fillStatus');
+        showStatus(status, 'Загрузка...', true);
+        try {
+            const res = await fetch(`${API}/country/fill-from-json`, { method: 'POST' });
+            if (!res.ok) { const err = await res.json(); throw new Error(err.detail || 'Ошибка'); }
+            const data = await res.json();
+            showStatus(status, `✅ Добавлено стран: ${data.added_countries}, городов: ${data.added_cities}. Пропущено: ${data.skipped_countries}`, true);
+            loadCountries();
+        } catch (e) { showStatus(status, e.message, false); }
+    }
+
+    // ── AI Agent ──
     async function sendToAI() {
-        const input = document.getElementById('userInput');
+        const input = document.getElementById('aiInput');
         const chat = document.getElementById('aiChat');
         const text = input.value.trim();
+        const status = document.getElementById('aiStatus');
         if (!text) return;
 
-        // Добавляем сообщение пользователя на экран
-        chat.innerHTML += `<div class="msg user-msg">${text}</div>`;
-        input.value = "";
-        chat.scrollTop = chat.scrollHeight;
+        chat.innerHTML += `<div class="msg user-msg">${escapeHtml(text)}</div>`;
+        input.value = '';
+        status.className = 'status';
+        status.style.display = 'none';
 
-        // Показываем индикатор ожидания
-        const typingId = "typing-" + Date.now();
-        chat.innerHTML += `<div class="msg ai-msg" id="${typingId}">Агент думает...</div>`;
+        const typingId = 'typing-' + Date.now();
+        chat.innerHTML += `<div class="msg ai-msg typing" id="${typingId}">🤖 Агент думает...</div>`;
         chat.scrollTop = chat.scrollHeight;
 
         try {
-            const response = await fetch(`${SERVER_URL}/ai/chat`, {
+            const res = await fetch(`${API}/ai/chat`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({ message: text })
             });
-            const data = await response.json();
-
-            // Удаляем индикатор ожидания и ставим ответ агента
+            const data = await res.json();
             document.getElementById(typingId).remove();
-            chat.innerHTML += `<div class="msg ai-msg">${data.response}</div>`;
-
-            // После работы агента автоматически обновляем левое окно с БД
-            getCountries();
-        } catch (err) {
-            document.getElementById(typingId).innerText = "Ошибка ИИ: " + err.message;
+            chat.innerHTML += `<div class="msg ai-msg">${escapeHtml(data.response || 'Нет ответа')}</div>`;
+            loadCountries();
+        } catch (e) {
+            document.getElementById(typingId).outerHTML = `<div class="msg ai-msg" style="color:#d93025">❌ Ошибка: ${escapeHtml(e.message)}</div>`;
         }
         chat.scrollTop = chat.scrollHeight;
     }
+
+    // ── Утилиты ──
+    function showStatus(el, msg, ok) {
+        el.className = 'status ' + (ok ? 'ok' : 'err');
+        el.textContent = msg;
+        el.style.display = 'block';
+        setTimeout(() => { el.style.display = 'none'; }, 5000);
+    }
+
+    function escapeHtml(s) {
+        const d = document.createElement('div');
+        d.textContent = s;
+        return d.innerHTML;
+    }
+
+    // ── Загрузка при старте ──
+    loadCountries();
 </script>
+
 </body>
 </html>
