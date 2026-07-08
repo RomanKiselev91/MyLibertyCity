@@ -3,8 +3,8 @@ from sqlalchemy import select, delete
 from app.database import SessionDep
 from app.models.tasks import CountryModel, CityModel
 from app.schemas.schema import (
-    CountryResponse, CountryCreate,
-    CityCreate, SCityadd, CityResponse
+    CountryResponse, CountryCreateRequest,
+    CityCreate, CityResponse
 )
 from sqlalchemy.orm import selectinload
 import json
@@ -18,26 +18,31 @@ router = APIRouter(
 
 @router.post("", response_model=CountryResponse)
 async def create_country(
-        country: CountryCreate,
-        cities: CityCreate,
+        body: CountryCreateRequest,
         session: SessionDep
 ):
     existing = await session.execute(
-        select(CountryModel).where(CountryModel.name == country.name)
+        select(CountryModel).where(CountryModel.name == body.name)
     )
     if existing.scalar_one_or_none():
         raise HTTPException(400, "Страна уже существует")
 
-    db_country = CountryModel(name=country.name)
+    db_country = CountryModel(name=body.name)
 
-    for city_name in cities.cities:
+    for city_name in body.cities:
         db_city = CityModel(name=city_name)
         db_country.cities.append(db_city)
 
     session.add(db_country)
     await session.commit()
     await session.refresh(db_country)
-    return db_country
+    await session.refresh(db_country, attribute_names=["cities"])
+
+    return CountryResponse(
+        id=db_country.id,
+        name=db_country.name,
+        cities=[CityResponse(id=c.id, name=c.name) for c in db_country.cities]
+    )
 
 
 
